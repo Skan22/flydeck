@@ -1,0 +1,9 @@
+/* parts.css — mechanics for engine/parts.js only (3D transform contexts). No look: the deck styles figures/labels itself. */
+.carousel { position: absolute; perspective: 2600px; perspective-origin: 50% 40%; width: 1080px; height: 780px; --car-w: 1040px; --car-h: 585px; }
+.carousel .ring { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+.carousel figure { position: absolute; margin: 0; width: var(--car-w); height: var(--car-h); left: calc(var(--car-w) / -2); top: calc(var(--car-h) / -2); overflow: hidden; backface-visibility: hidden; }
+.depthstack { position: absolute; perspective: 2400px; width: 1080px; height: 608px; }
+.depthstack figure { position: absolute; inset: 0; margin: 0; overflow: hidden; }
+.carousel figure img, .depthstack figure img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
+.graph3d { position: absolute; inset: 0; }
+.graph-cap p { opacity: 0; transition: opacity .5s var(--ease-out); } .graph-cap p.on { opacity: 1; }
