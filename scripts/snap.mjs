@@ -2,6 +2,7 @@
 //        node scripts/snap.mjs file:///abs/deck.offline.html <outdir> <n> <n> …      screenshots after n cumulative Space presses (k<n>.png), for mid-click states
 // Presses Space like a presenter, so clicks/effects run exactly as on stage. Prints page errors (none = clean).
 // env: OFFLINE=1 blocks all network · EVAL='js' prints a page expression after each shot (the deck is window.deck) · PORT=9333 · CHROME=/path/to/chrome
+//      WORLD=1 hides slides, HUD and wash, to judge the 3D world on its own
 import { spawn } from "node:child_process";
 import { writeFileSync, mkdirSync } from "node:fs";
 const [url, out, ...args] = process.argv.slice(2), PORT = process.env.PORT || 9333;
@@ -24,6 +25,7 @@ const ev = async expression => (await send("Runtime.evaluate", { expression, ret
 await send("Runtime.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
 await send("Page.navigate", { url: url + "#/0" }); await sleep(5000);
+if (process.env.WORLD) await ev("document.head.insertAdjacentHTML('beforeend','<style>.reveal,.hud,.wash,.grain,.scanline{opacity:0!important}#stage{opacity:1!important}</style>')");
 const key = t => send("Input.dispatchKeyEvent", { type: t, key: " ", code: "Space", windowsVirtualKeyCode: 32, nativeVirtualKeyCode: 32 });
 const press = async () => { await key("keyDown"); await key("keyUp"); await sleep(700); };
 const shot = async name => { await sleep(3500); const { data } = await send("Page.captureScreenshot", { format: "png" });

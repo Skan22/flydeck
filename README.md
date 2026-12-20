@@ -20,23 +20,87 @@ reveal.js slides, and ships them as **one offline file**.
 
 <br><br>
 
-**[Quick start](#-quick-start)** &nbsp;·&nbsp; **[What you get](#-what-you-get)** &nbsp;·&nbsp; **[How it works](#-how-it-works)** &nbsp;·&nbsp; **[On stage](#-on-stage)**
+**[Install](#-installation)** &nbsp;·&nbsp; **[Quick start](#-quick-start)** &nbsp;·&nbsp; **[What you get](#-what-you-get)** &nbsp;·&nbsp; **[How it works](#-how-it-works)** &nbsp;·&nbsp; **[On stage](#-on-stage)**
 
 </div>
 
 ---
 
-## 🚀 Quick start
+## 📦 Installation
+
+### 1. Check you have
+
+- **git**
+- **Node.js 22+** with npm
+- **Chromium or Chrome**, for the screenshot checks. If the binary is not called `chromium`, set `CHROME`, for example
+  `export CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`
+
+### 2. Install for your agent
+
+**Claude Code**
 
 ```sh
 git clone https://github.com/Skan22/flydeck ~/.claude/skills/flydeck
 ```
 
-Then, in Claude Code:
+For a single project, clone into `.claude/skills/flydeck` inside that project instead.
+
+**Other coding agents**
+
+| Agent | Clone into |
+|---|---|
+| [Codex](https://developers.openai.com/codex/skills) | `~/.agents/skills/flydeck` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `~/.agents/skills/flydeck` or `~/.gemini/skills/flydeck` |
+| [OpenCode](https://opencode.ai/docs/skills) | `~/.agents/skills/flydeck` or `~/.claude/skills/flydeck` |
+| [Cursor](https://cursor.com/docs/skills) | `~/.claude/skills/flydeck` |
+| Any other agent with a shell | Any folder, then tell it: `Read <folder>/SKILL.md and follow it.` |
+
+```sh
+git clone https://github.com/Skan22/flydeck ~/.agents/skills/flydeck
+```
+
+Folders come from each agent's documentation. Flydeck itself has only been tested with Claude Code.
+
+### 3. Or let your agent install it
+
+Paste this into the agent:
+
+```text
+Install the flydeck skill from https://github.com/Skan22/flydeck.
+Clone it into the folder where you load personal skills, as "flydeck".
+Check that Node.js is version 22 or newer, then read its SKILL.md and tell me how to start it.
+```
+
+### 4. Check it works
+
+From the folder you cloned into (here, the Claude Code one):
+
+```sh
+node ~/.claude/skills/flydeck/scripts/new-deck.mjs /tmp/flydeck-check
+node ~/.claude/skills/flydeck/scripts/build.mjs /tmp/flydeck-check/deck.html
+```
+
+The last command should print `wrote /tmp/flydeck-check/deck.offline.html`. The first build downloads the pinned packages in
+[`scripts/deps.json`](scripts/deps.json) into `~/.cache/flydeck`, so it needs a network connection.
+
+Restart your agent if the skill does not show up.
+
+### Update or remove
+
+```sh
+git -C ~/.claude/skills/flydeck pull     # update
+rm -rf ~/.claude/skills/flydeck ~/.cache/flydeck     # remove
+```
+
+## 🚀 Quick start
+
+In Claude Code:
 
 ```
 /flydeck a 5-minute pitch for <your project>
 ```
+
+In other agents, ask for the deck and name the skill: `Use flydeck to make a 5-minute pitch for <your project>.`
 
 > [!TIP]
 > Give it your real material: screenshots, screen recordings, photos, a `.glb` model. Real things beat illustrations.
@@ -113,15 +177,7 @@ node scripts/snap.mjs file:///abs/project/deck.offline.html /abs/shots all
 
 </details>
 
-## 📋 Requirements
-
-- **Node.js 22+** with npm
-- **Chromium or Chrome**, for the screenshot check. If the binary is not called `chromium`, set `CHROME`, for example
-  `CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`
-
 Developed on Linux. macOS and Windows are untested.
-
-The first build installs the pinned packages in [`scripts/deps.json`](scripts/deps.json) into `~/.cache/flydeck`.
 
 ## 🎤 On stage
 

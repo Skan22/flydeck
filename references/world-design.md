@@ -21,8 +21,8 @@ a water plane, a stage. The floor sets the scale and tells the audience where th
 **3. Choose the population.** One kind of small thing, many of them, via `instanced()`: audience heads, animals, columns, parcels, packets, leaves.
 Give it a **per-item value** (a height, a colour, a brightness) that means something real, so the field can *show a metric rising* when the story gets tense.
 
-**4. Choose 3–7 heroes.** Distinct, recognisable, hand-built objects (a mic stand, a camera, a server rack). Build them from primitives, line art
-(`gizmo`) with a lit `core`, or load a real `.glb` from the project (`loadGLB`). They float/bob slightly. Each chapter divider flies the camera to a different one.
+**4. Choose 3–7 heroes.** Distinct, recognisable objects (a mic stand, a camera, a server rack). Load a real `.glb` from the project (`loadGLB`) when
+there is one; otherwise build each from several shaped parts (see the quality bar below). They float/bob slightly. Each chapter divider flies the camera to a different one.
 A hero should be something a viewer can name in one word.
 
 **5. Choose the flows.** What moves between things? Money, requests, alerts, people. Draw them as `arc()`s with sparks; they carry the plot.
@@ -39,14 +39,45 @@ Sequence them so successive slides change side of the world, height, or distance
 
 **9. Keep the world out of the text.** Text sits left. Put the visual mass right or low. Dense slides get `data-calm`; use `side`; check every screenshot.
 
+## Quality bar: refined, polished, realistic (required)
+
+The default is a lit, physical-looking miniature of the place. Flat unlit primitives and wireframes are a sketch, not a deliverable.
+Use a diagram or line-art look only when the subject is abstract or the user asks for it.
+
+- **Light.** `lights()`: one clear key direction, soft fill, a rim from behind. Set `shadows: true` and `castShadow`/`receiveShadow`; add `env: .2–.5`.
+  Light colour says what time it is.
+- **Materials.** `MeshStandardMaterial` or `MeshPhysicalMaterial` with roughness and metalness chosen per thing. `MeshBasicMaterial` only for things that emit light.
+- **Shapes.** Several parts per object, merged for instancing (`mergeGeometries`): a tree is a trunk plus tiers, a rack is chassis, vents and LEDs.
+  `LatheGeometry`, bevelled `ExtrudeGeometry` and `RoundedBoxGeometry` beat bare boxes, cones and spheres.
+- **Variation.** Jitter scale, rotation, tilt and shade per instance; cluster with noise; leave paths and clearings. Nothing on a visible grid unless the real place has one.
+- **Ground and sky.** `terrain()` coloured by height or slope, `sky()` with its horizon near `--paper`. No visible edge of the world, no objects floating by accident.
+  Indoors: floor, walls or a backdrop, and pools of light.
+- **Depth.** Something in the foreground, the subject in the middle, something far away, fog between them.
+- **Motion.** Eased, with random phase. Nothing in lockstep.
+- **Restraint.** Bloom only on emitters (strength ≤ .9), nothing clipped to white, two or three hues.
+
+### World review (every shot, before showing the deck)
+
+`WORLD=1 node <skill>/scripts/snap.mjs file:///abs/project/deck.offline.html /tmp/world all` hides the text. Open every image; each must pass:
+
+1. The place can be named from the picture alone.
+2. Light has a direction and objects sit on the ground.
+3. No bare primitive posing as an object, no hard edge, no large empty void.
+4. Foreground, subject and distance all read.
+5. Nothing blown out, and the hero of the shot is not hidden.
+
+A "no" means fix and shoot again. Expect at least two rounds; the first render is a draft. Shadows cost a second draw of the world, so keep instanced
+shapes low-poly and try the deck on the presenting machine.
+
 ## world.js skeleton (shape only; the content is yours)
 
 ```js
-import { THREE, rng, noise2, gridPoints, inside, instanced, lattice, gizmo, core, arc, particles, pulseRings, shotAround, loadGLB } from "./engine/prims.js";
+import { THREE, rng, noise2, gridPoints, inside, instanced, lattice, gizmo, core, arc, particles, pulseRings, shotAround, loadGLB,
+         lights, terrain, sky, mergeGeometries } from "./engine/prims.js";
 export default {
   fog: .02,
   bloom: null,                      // { strength:.6, radius:.45, threshold:.3 } for dark worlds with glowing things
-  build({ scene, color, reduced }) {
+  build({ scene, color, reduced }) {   // add env / shadows / exposure next to fog as needed
     const R = rng(7);
     // 1 floor …  2 population …  3 heroes …  4 flows …  5 weather …  (all topic-specific; add each to `scene`)
     const mood = { /* dial: resting value */ };

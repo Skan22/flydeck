@@ -1,6 +1,43 @@
 // prims.js — parts for building a world. None of these is a "look": they are the verbs (scatter, instance,
 // outline, flow, drift). What the world IS (which things, how they are arranged) comes from the topic.
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+
+// soft round sprite, so points read as dust or light instead of squares
+let dotTex;
+const dot = () => { if (dotTex) return dotTex;
+  const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, "#fff"); r.addColorStop(.5, "rgba(255,255,255,.8)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  return dotTex = new THREE.CanvasTexture(c); };
+
+/** sky/ground fill, one shadow-casting key light and a rim from behind. The colours set the time of day.
+ *  Shadows show only with world.shadows and castShadow/receiveShadow on meshes; extent = half-width they cover. */
+export function lights({ sky = 0xbfd4ff, ground = 0x1a1410, sun = 0xfff1dd, rim = 0x6f8cff, from = [18, 26, 12], intensity = 2.2, fill = .7, extent = 30 } = {}) {
+  const group = new THREE.Group(), key = new THREE.DirectionalLight(sun, intensity), back = new THREE.DirectionalLight(rim, intensity * .45);
+  key.position.set(...from); back.position.set(-from[0], from[1] * .5, -from[2]);
+  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .04;
+  Object.assign(key.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, near: .5, far: Math.hypot(...from) + extent * 2 });
+  group.add(new THREE.HemisphereLight(sky, ground, fill), key, back);
+  return { group, key, back };
+}
+
+/** lit ground following height(x,z), coloured per vertex by color(x,y,z). Stand objects on it with the same height(). */
+export function terrain({ size = 140, seg = 160, height = () => 0, color = () => new THREE.Color(0x333333), roughness = .95 } = {}) {
+  const g = new THREE.PlaneGeometry(size, size, seg, seg); g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position, col = [];
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = height(x, z), c = color(x, y, z); p.setY(i, y); col.push(c.r, c.g, c.b); }
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness }));
+  mesh.receiveShadow = true; return mesh;
+}
+
+/** gradient sky dome. Keep horizon close to --paper (the fog colour) so the ground dissolves into it. */
+export function sky({ top = 0x05080f, horizon = 0x24344a, radius = 400, falloff = .6 } = {}) {
+  return new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
+    uniforms: { top: { value: new THREE.Color(top) }, horizon: { value: new THREE.Color(horizon) }, falloff: { value: falloff } },
+    vertexShader: "varying float h; void main() { h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader: "uniform vec3 top, horizon; uniform float falloff; varying float h; void main() { gl_FragColor = vec4(mix(horizon, top, pow(max(h, 0.), falloff)), 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" }));
+}
 
 /** seeded random (mulberry32) so a world is identical on every load */
 export const rng = seed => () => { seed |= 0; seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
@@ -41,10 +78,10 @@ export function lattice({ w = 60, d = 60, step = .9, y = 0, color = 0xffffff, si
   const a = [];
   for (let x = -w / 2; x <= w / 2; x += step) for (let z = -d / 2; z <= d / 2; z += step) a.push(x, y, z + cz);
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(a, 3));
-  return new THREE.Points(g, new THREE.PointsMaterial({ color, size, transparent: true, opacity, depthWrite: false }));
+  return new THREE.Points(g, new THREE.PointsMaterial({ color, size, map: dot(), transparent: true, opacity, depthWrite: false }));
 }
 
-/** wireframe "object" of a given kind: ico | box | ring | cone | cross | frustum. Line art reads as a diagram, not a prop. */
+/** wireframe "object" of a given kind: ico | box | ring | cone | cross | frustum. Line art reads as a diagram, not a prop: use it for overlays and abstract things, not as a physical object. */
 export function gizmo(kind = "ico", size = 1, color = 0xffffff, opacity = .9) {
   const geo = { ico: () => new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(size, 0)), box: () => new THREE.EdgesGeometry(new THREE.BoxGeometry(size * 1.6, size, size)),
     ring: () => new THREE.RingGeometry(size * .9, size, 64), cone: () => new THREE.EdgesGeometry(new THREE.ConeGeometry(size, size * 2.4, 5)),
@@ -75,7 +112,7 @@ export function particles({ count = 800, box = [120, 40, 120], size = .06, color
   const spawn = i => { pos[i * 3] = at[0] + (Math.random() - .5) * box[0]; pos[i * 3 + 1] = at[1] + Math.random() * box[1]; pos[i * 3 + 2] = at[2] + (Math.random() - .5) * box[2]; age[i] = Math.random(); };
   for (let i = 0; i < count; i++) spawn(i);
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const mat = new THREE.PointsMaterial({ color, size, transparent: true, opacity, depthWrite: false });
+  const mat = new THREE.PointsMaterial({ color, size, map: dot(), transparent: true, opacity, depthWrite: false });
   const points = new THREE.Points(g, mat);
   return { points, material: mat, update(dt, strength = 1) { mat.opacity = opacity * strength;
     if (!rise || strength < .01) return;
@@ -100,4 +137,4 @@ export function shotAround(target, { dist = 12, h = 2, az = 0, roll = 0, fov = 3
   const a = az * Math.PI / 180;
   return { p: [target[0] + Math.sin(a) * dist, target[1] + h, target[2] + Math.cos(a) * dist], t: target, roll, fov, side, orbit, s };
 }
-export { THREE };
+export { THREE, mergeGeometries };

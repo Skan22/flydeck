@@ -4,6 +4,9 @@
 //   export default {
 //     fog: 0.012,                       // optional FogExp2 density (fog colour = --paper)
 //     bloom: { strength, radius, threshold },   // optional UnrealBloom (use on dark worlds with emissive things)
+//     env: 0.35,                        // optional soft image-based light on Standard/Physical materials (0–1)
+//     shadows: true,                    // optional soft shadows (see lights() in prims.js)
+//     exposure: 1,                      // optional tone-mapping exposure
 //     build(ctx) {                      // ctx = { THREE, scene, camera, renderer, color(cssVar), css(cssVar), rng, reduced }
 //       ...add meshes to ctx.scene...
 //       return {
@@ -20,6 +23,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { rng } from "./prims.js";
 
 export function createStage(canvas, world, { reduced = false } = {}) {
@@ -29,8 +33,11 @@ export function createStage(canvas, world, { reduced = false } = {}) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.setClearColor(0, 0);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = world.exposure ?? 1;
+  if (world.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(color("--paper"), world.fog ?? .012);
+  if (world.env) { const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = world.env; pmrem.dispose(); }
   const camera = new THREE.PerspectiveCamera(40, 16 / 9, .1, 800);
   const built = world.build({ THREE, scene, camera, renderer, color, css, rng, reduced });
   const shots = built.shots, mood = { ...(built.mood || {}) };
@@ -38,7 +45,9 @@ export function createStage(canvas, world, { reduced = false } = {}) {
 
   let composer = null;
   if (world.bloom) {
-    composer = new EffectComposer(renderer);
+    // the composer draws off screen, where the canvas's antialiasing does not apply: ask for MSAA on its target
+    composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+    composer.setPixelRatio(renderer.getPixelRatio());
     composer.addPass(new RenderPass(scene, camera));
     composer.addPass(new UnrealBloomPass(new THREE.Vector2(1024, 576), world.bloom.strength ?? .6, world.bloom.radius ?? .45, world.bloom.threshold ?? .3));
     composer.addPass(new OutputPass());

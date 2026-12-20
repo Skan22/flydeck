@@ -15,7 +15,7 @@ Read `references/style-system.md` first: it separates what is constant from what
 | File | Does | Content? |
 |---|---|---|
 | `stage.js` | camera, 2.4 s flights between named shots, mood tweening, optional bloom, render loop | none: asks `world.js` |
-| `prims.js` | verbs for building a world: `instanced`, `gridPoints`+`inside`, `lattice`, `gizmo`, `core`, `arc`, `particles`, `pulseRings`, `loadGLB`, `shotAround` | none |
+| `prims.js` | verbs for building a world: `lights`, `terrain`, `sky`, `mergeGeometries`, `instanced`, `gridPoints`+`inside`, `lattice`, `gizmo`, `core`, `arc`, `particles`, `pulseRings`, `loadGLB`, `shotAround` | none |
 | `deck.js` | reveal.js setup, HUD, entrances (line-reveal, blur-up, scramble, count-up, bars, path draw), click effects, per-slide hooks, video follow-the-slide | none |
 | `parts.js` *(optional)* | carousel, depth stack, `lit` highlighter, path + comet, in-slide 3D graph | mechanics only |
 | `base.css` / `parts.css` | layers, HUD, type atoms, fragments, opt-in film features. Reads tokens | no palette, no layouts |
@@ -35,13 +35,15 @@ optional film features (`class="fx-grain fx-scan fx-corners fx-live"` on `<html>
 
 **3. Design the world.** Write `world.js` from the topic following `references/world-design.md` (floor → population with a meaningful value → 3–7 nameable heroes → flows → weather → mood dials → named shots).
 It must be a diorama of the *subject*. If it could sit behind a different talk, redo it.
+It must also meet the **quality bar** there: lit, shadowed, shaped and layered. The first render is a draft.
 
 **4. Write the slides** in `deck.html`. For each beat draw the relationship it describes (`style-system.md` §3; mechanisms in `references/slide-recipes.md`).
 Use the entrance vocabulary on everything (`data-in`, `data-scramble`, `data-count`, `data-bar`, `data-draw`, `.mask`). One click = one idea (`.fragment`; `data-fx` for GSAP effects).
 Add custom effects/hooks in `main.js` (`FX.name`, `SLIDES.key`). For a diagram whose parts appear in a chosen order, tag parts `data-at="k"` and add one `<span class="fragment" data-fx="at" data-to="n">` per click (parts.js lights every part with k ≤ n). If the engine changes, run `new-deck.mjs --sync` so the project's copy matches. Add speaker notes with a time range, the script and sources. Label every number with where it comes from.
 Chapter dividers are optional. Use them only when the talk has parts, and fly the camera to a hero.
 
-**5. Verify like a presenter.** `node <skill>/scripts/build.mjs /abs/project/deck.html` → `deck.offline.html` (add `--dev` while iterating), then
+**5. Verify like a presenter.** First run the **world review** (`world-design.md`): screenshot with `WORLD=1` and fix until every shot passes.
+Then the slides: `node <skill>/scripts/build.mjs /abs/project/deck.html` → `deck.offline.html` (add `--dev` while iterating), then
 `node <skill>/scripts/snap.mjs file:///abs/project/deck.offline.html /tmp/shots all` (presses Space through the deck and saves each slide's end state as `s01.png`…; prints page errors; `OFFLINE=1` blocks the network; pass cumulative press counts instead of `all` to capture mid-click states).
 Look at every screenshot: overlaps, text outside 1920×1080, world clutter behind text, a headline that is a template sentence, a missing asset. Then run the **swap test**
 (`style-system.md` §4) on the world and on every slide. Fix before showing.
@@ -50,6 +52,7 @@ Look at every screenshot: overlaps, text outside 1920×1080, world clutter behin
 
 ## Hard rules
 
+- The background is refined and realistic by default: never ship a world of flat unlit primitives, and never skip the world review.
 - Never carry over a world, motif, slide order, headline shape or layout from another deck, including the examples in this skill's references.
 - Every slide's visual must be a drawing of that slide's claim. A card grid is allowed only when the content really is a set of parallel items.
 - The camera shot names describe meaning (`hook`, `fail`, `cost`), not geometry. Neighbouring slides alternate roll sign and side of the world.
